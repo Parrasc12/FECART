@@ -1,157 +1,40 @@
-class MandalaCreator {
-    constructor() {
-        this.initializeElements();
-        this.bindEvents();
-    }
-
-    initializeElements() {
-        this.form = document.getElementById('mandalaForm');
-        this.thoughtInput = document.getElementById('thoughtInput');
-        this.generateBtn = document.getElementById('generateBtn');
-        this.loadingSpinner = document.querySelector('.loading-spinner');
-        this.btnText = document.querySelector('.btn-text');
-        this.errorAlert = document.getElementById('errorAlert');
-        this.errorMessage = document.getElementById('errorMessage');
-        this.mandalaResult = document.getElementById('mandalaResult');
-        this.mandalaDescription = document.getElementById('mandalaDescription');
-        this.mandalaImage = document.getElementById('mandalaImage');
-        this.qrCode = document.getElementById('qrCode');
-        this.downloadLink = document.getElementById('downloadLink');
-        this.createAnotherBtn = document.getElementById('createAnotherBtn');
-    }
-
-    bindEvents() {
-        this.form.addEventListener('submit', (e) => this.handleSubmit(e));
-        this.createAnotherBtn.addEventListener('click', () => this.resetForm());
-        this.thoughtInput.addEventListener('input', () => this.hideError());
-    }
-
-    async handleSubmit(event) {
-        event.preventDefault();
-        
-        const thought = this.thoughtInput.value.trim();
-        if (!thought) {
-            this.showError('Por favor, digite um pensamento ou ideia para criar sua mandala.');
-            return;
-        }
-
-        this.setLoading(true);
-        this.hideError();
-        this.hideMandalaResult();
-
-        try {
-            const response = await fetch('/generate_mandala', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                },
-                body: JSON.stringify({ thought: thought })
-            });
-
-            const data = await response.json();
-
-            if (!response.ok) {
-                throw new Error(data.error || 'Falha ao gerar a mandala');
-            }
-
-            this.displayMandala(data);
-            
-        } catch (error) {
-            console.error('Error:', error);
-            this.showError(error.message || 'Ocorreu um erro inesperado. Tente novamente.');
-        } finally {
-            this.setLoading(false);
-        }
-    }
-
-    displayMandala(data) {
-        // Set description
-        this.mandalaDescription.textContent = data.description;
-        
-        // Set image
-        this.mandalaImage.src = data.image_url;
-        this.mandalaImage.alt = 'Mandala Gerada baseada no seu pensamento';
-        
-        // Set download link
-        this.downloadLink.href = data.image_url;
-        this.downloadLink.download = `mandala_${Date.now()}.png`;
-        
-        // Set QR code if available
-        if (data.qr_code) {
-            this.qrCode.src = data.qr_code;
-            this.qrCode.style.display = 'block';
-        } else {
-            this.qrCode.style.display = 'none';
-        }
-        
-        // Show results with animation
-        this.showMandalaResult();
-        
-        // Scroll to results
-        setTimeout(() => {
-            this.mandalaResult.scrollIntoView({ 
-                behavior: 'smooth', 
-                block: 'start' 
-            });
-        }, 100);
-    }
-
-    setLoading(isLoading) {
-        if (isLoading) {
-            this.generateBtn.disabled = true;
-            this.loadingSpinner.classList.add('show');
-            this.btnText.innerHTML = '<i class="fas fa-magic mr-2"></i>Criando Sua Mandala...';
-        } else {
-            this.generateBtn.disabled = false;
-            this.loadingSpinner.classList.remove('show');
-            this.btnText.innerHTML = '<i class="fas fa-magic mr-2"></i>Criar Minha Mandala';
-        }
-    }
-
-    showError(message) {
-        this.errorMessage.textContent = message;
-        this.errorAlert.classList.remove('hidden');
-        this.errorAlert.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    }
-
-    hideError() {
-        this.errorAlert.classList.add('hidden');
-    }
-
-    showMandalaResult() {
-        this.mandalaResult.classList.add('show');
-    }
-
-    hideMandalaResult() {
-        this.mandalaResult.classList.remove('show');
-    }
-
-    resetForm() {
-        this.thoughtInput.value = '';
-        this.hideMandalaResult();
-        this.hideError();
-        this.thoughtInput.focus();
-        
-        // Scroll back to top
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
-}
-
-// Initialize the application when DOM is loaded
-document.addEventListener('DOMContentLoaded', () => {
-    new MandalaCreator();
-});
-
-// Add some visual feedback for better UX
-document.addEventListener('DOMContentLoaded', () => {
-    // Add focus effects to textarea
-    const thoughtInput = document.getElementById('thoughtInput');
-    
-    thoughtInput.addEventListener('focus', function() {
-        this.parentElement.classList.add('focused');
-    });
-    
-    thoughtInput.addEventListener('blur', function() {
-        this.parentElement.classList.remove('focused');
-    });
-});
+const Lumen = (() => {
+  const state = {route:'dashboard', theme:localStorage.theme || (matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'), query:'', evidence:null, toast:null, generating:false, activeTool:'notas'};
+  const uid=()=>Math.random().toString(16).slice(2);
+  const data = {
+    user:{name:'Marina Costa', role:'Pesquisa e estratégia', lang:'pt-BR'},
+    workspaces:[{id:'w1',name:'Estratégia de Produto 2026',desc:'Pesquisa sobre onboarding, ativação e diferenciação para um copiloto de conhecimento.',sources:7,updated:'Hoje, 10:42',favorite:true,privacy:'Compartilhado',color:'#1e3a8a'},{id:'w2',name:'Contrato Enterprise',desc:'Análise de riscos, obrigações e cláusulas críticas.',sources:4,updated:'Ontem, 18:20',favorite:false,privacy:'Privado',color:'#0f766e'},{id:'w3',name:'Aula de macroeconomia',desc:'Notas, slides e transcrições para revisão guiada.',sources:5,updated:'12 ago',favorite:true,privacy:'Privado',color:'#6d28d9'}],
+    sources:[
+      {id:'src-1',name:'Entrevistas com usuários B2B.pdf',type:'PDF',size:'4,8 MB',date:'20 ago 2026',status:'ready',selected:true,tags:['Pesquisa','Cliente'],page:'p. 12',excerpt:'Usuários relatam valor quando a ferramenta mostra a origem de cada afirmação e permite validar o contexto rapidamente.'},
+      {id:'src-2',name:'Benchmark assistentes de pesquisa.md',type:'Markdown',size:'86 KB',date:'19 ago 2026',status:'ready',selected:true,tags:['Mercado'],page:'seção 3',excerpt:'Produtos líderes reduzem fricção combinando upload, resumo imediato, sugestões de perguntas e exportação de entregáveis.'},
+      {id:'src-3',name:'Reunião roadmap Q3.txt',type:'Texto',size:'42 KB',date:'18 ago 2026',status:'processing',selected:true,tags:['Roadmap'],page:'linha 41',excerpt:'A equipe priorizou busca global, citações clicáveis e criação de notas a partir de respostas.'},
+      {id:'src-4',name:'https://exemplo.com/tendencias-ia',type:'URL',size:'Página',date:'17 ago 2026',status:'ready',selected:false,tags:['Tendências'],page:'web',excerpt:'Adoção depende de confiança, governança de dados e clareza sobre limites do modelo.'},
+      {id:'src-5',name:'Aula pesquisa produto.mp4',type:'Vídeo',size:'38 min',date:'16 ago 2026',status:'error',selected:false,tags:['Vídeo'],page:'00:14:22',excerpt:'Falha simulada: legenda pública indisponível para extração automática.'}
+    ],
+    messages:[{role:'user',text:'Quais oportunidades aparecem nas fontes para diferenciar o produto?'},{role:'ai',text:'As fontes apontam três oportunidades fortes: reduzir o tempo até o primeiro insight, tornar cada resposta verificável com evidências clicáveis e converter descobertas em artefatos prontos como briefing, quiz e plano de ação. Há confiança alta nesses pontos porque eles aparecem em entrevistas, benchmark e roadmap. Não encontrei evidência suficiente para projetar impacto financeiro.',citations:['src-1','src-2','src-3']}],
+    notes:[{id:'n1',title:'Resumo executivo — ativação',body:'## Síntese\nO primeiro valor deve acontecer em menos de 5 minutos: importar fontes, receber perguntas sugeridas e salvar uma nota com citações.\n\n**Evidências:** entrevistas B2B p. 12; benchmark seção 3.',updated:'Hoje'}],
+    docs:['Resumo executivo','Relatório de pesquisa','Guia de estudo','Briefing','Ata de reunião','Matriz de comparação','Plano de ação','Roteiro de apresentação'],
+    tasks:['Validar limites de upload por plano','Criar protótipo de painel de evidências','Testar exportação Markdown com 5 usuários'],
+    activity:['Fonte “Entrevistas com usuários B2B.pdf” processada','Resposta salva como nota “Resumo executivo — ativação”','Link compartilhável criado com permissão de visualização'],
+    tools:['Resumo executivo','Comparar fontes','Extrair conceitos','Mapa de conceitos','Linha do tempo','Perguntas de estudo','Quiz','Cartões de memorização','Plano de estudo','Contradições','Lacunas','Checklist acionável','Briefing','Memorando','Roteiro de apresentação','FAQ','Notas estruturadas','Explique para 12 anos','Mostre evidências','Vieses e limitações','Transforme em tarefas']
+  };
+  function setRoute(r){state.route=r; render()};
+  function toast(t){state.toast=t; render(); setTimeout(()=>{state.toast=null; render()},2400)}
+  function source(id){return data.sources.find(s=>s.id===id)}
+  function shell(content){document.body.classList.toggle('dark',state.theme==='dark');return `<header class="topbar"><div class="brand"><div class="logo">✦</div>Lumen</div><nav class="nav" aria-label="Navegação principal">${['dashboard:Painel','onboarding:Onboarding','workspace:Workspace','library:Fontes','search:Busca','history:Histórico','settings:Configurações'].map(x=>{let[a,b]=x.split(':');return `<button class="${state.route===a?'active':''}" onclick="Lumen.setRoute('${a}')">${b}</button>`}).join('')}</nav><div><button class="icon-btn" onclick="Lumen.openSearch()">⌘K Busca</button><button class="icon-btn" onclick="Lumen.theme()">${state.theme==='dark'?'☀️':'🌙'}</button><button class="btn" onclick="Lumen.modalWorkspace()">Novo workspace</button></div></header><div class="layout"><aside class="rail"><a class="${state.route==='dashboard'?'active':''}" onclick="Lumen.setRoute('dashboard')">🏠 Painel</a><a onclick="Lumen.setRoute('workspace')">💬 Conversa</a><a onclick="Lumen.setRoute('library')">📚 Biblioteca</a><a onclick="Lumen.setRoute('search')">🔎 Busca global</a><a onclick="Lumen.setRoute('history')">🕒 Atividade</a><a onclick="Lumen.setRoute('settings')">⚙️ Ajustes</a><hr><p class="small">Atalhos: / busca · N nova nota · U adicionar fonte</p></aside><main>${content}</main></div>${state.toast?`<div class="toast">${state.toast}</div>`:''}${state.evidence?evidenceDrawer():''}`}
+  function dashboard(){return shell(`<section class="hero"><div class="card pad"><div class="eyebrow">Workspace inteligente</div><h1 class="h1">Converse com uma IA que respeita suas fontes.</h1><p class="lead">Lumen reúne documentos, links, vídeos e notas para responder com evidências, apontar incertezas e transformar pesquisa em entregáveis úteis.</p><button class="btn" onclick="Lumen.setRoute('workspace')">Abrir demo</button> <button class="btn secondary" onclick="Lumen.setRoute('onboarding')">Começar guiado</button></div><div class="card pad"><h3>Continuar de onde parei</h3>${data.activity.map(a=>`<p class="source-card">${a}<br><span class="small">Estratégia de Produto 2026</span></p>`).join('')}</div></section><h2>Workspaces recentes</h2><div class="grid cols-3">${data.workspaces.map(w=>`<article class="workspace-card" onclick="Lumen.setRoute('workspace')"><span class="badge">${w.privacy}</span><h3>${w.name}</h3><p class="small">${w.desc}</p><p><b>${w.sources}</b> fontes · ${w.updated} ${w.favorite?'· ★ favorito':''}</p></article>`).join('')}</div><h2>Modelos de uso</h2><div class="grid cols-3">${['Estudar um tema','Analisar contrato','Comparar documentos','Preparar apresentação','Pesquisar mercado','Organizar referências','Resumir aula ou reunião'].map(t=>`<button class="tool-card" onclick="Lumen.toast('Modelo “${t}” aplicado ao novo workspace.')">${t}</button>`).join('')}</div>`)}
+  function workspace(){return shell(`<div class="ws-header"><div><span class="badge">Sincronizado</span><h2>Estratégia de Produto 2026</h2><p class="small">7 fontes · modo “Somente minhas fontes” ativo</p></div><div><input class="search" placeholder="Buscar neste projeto" oninput="Lumen.search(this.value)"><button class="btn secondary" onclick="Lumen.share()">Compartilhar</button></div></div><section class="workspace"><aside class="left pane card pad"><h3>Fontes</h3><div class="dropzone" onclick="Lumen.addSource()">⬆️ Arraste arquivos ou clique para importar<br><span class="small">PDF, TXT, MD, imagens OCR, URL, vídeo e texto colado</span></div>${sourceList()}</aside><section class="pane card pad"><div class="right-tabs">${['Resposta curta','Detalhada','Acadêmico','Executivo','Explicação simples','Tópicos','Tabela','Resumo com citações'].map(x=>`<button class="btn ghost" onclick="Lumen.toast('Controle aplicado: ${x}')">${x}</button>`).join('')}</div><div class="chat">${data.messages.map(msg).join('')}${state.generating?`<div class="msg ai"><div class="skeleton" style="width:80%"></div><br><div class="skeleton" style="width:55%"></div></div>`:''}</div><div class="composer"><textarea id="composer" aria-label="Pergunte à IA" placeholder="Pergunte algo sobre as fontes selecionadas..."></textarea><button class="btn" onclick="Lumen.ask()">Enviar</button> <button class="btn secondary" onclick="Lumen.stop()">Cancelar geração</button></div></section><aside class="right pane card pad">${rightPanel()}</aside></section>`)}
+  function sourceList(){return `<div class="grid">${data.sources.map(s=>`<article class="source-card"><span class="badge ${s.status==='processing'?'warn':s.status==='error'?'err':''}">${s.status==='ready'?'Pronto':s.status==='processing'?'Processando':'Erro'}</span><h4>${s.name}</h4><p class="small">${s.type} · ${s.size} · ${s.date}</p><p>${s.tags.map(t=>`<span class="citation">${t}</span>`).join('')}</p><label><input type="checkbox" ${s.selected?'checked':''} onchange="Lumen.toggleSource('${s.id}')"> incluir na conversa</label><p><button class="btn ghost" onclick="Lumen.evidence('${s.id}')">Abrir</button><button class="btn ghost" onclick="Lumen.toast('Fonte renomeada em modo demo')">Renomear</button><button class="btn ghost" onclick="Lumen.toast('Metadados exibidos')">Metadados</button></p>${s.status==='processing'?'<div class="progress"><span style="width:68%"></span></div>':''}${s.status==='error'?'<p class="small">Não foi possível extrair legenda. Envie um arquivo de transcrição.</p>':''}</article>`).join('')}</div>`}
+  function msg(m){return `<div class="msg ${m.role}"><p>${m.text}</p>${m.citations?m.citations.map(id=>`<button class="citation" onclick="Lumen.evidence('${id}')">${source(id).name} · ${source(id).page}</button>`).join(''):''}${m.role==='ai'?`<p><button class="btn ghost" onclick="Lumen.saveNote()">Salvar como nota</button><button class="btn ghost" onclick="Lumen.copy()">Copiar</button><button class="btn ghost" onclick="Lumen.regen()">Regenerar</button></p>`:''}</div>`}
+  function rightPanel(){return `<div class="right-tabs">${['notas','ferramentas','mapa','quiz'].map(t=>`<button class="btn ${state.activeTool===t?'':'ghost'}" onclick="Lumen.tab('${t}')">${t}</button>`).join('')}</div>`+(state.activeTool==='notas'?`<h3>Notas e documentos</h3><textarea class="note-editor">${data.notes[0].body}</textarea><p>${data.docs.map(d=>`<button class="citation" onclick="Lumen.toast('${d} gerado e salvo.')">${d}</button>`).join('')}</p><button class="btn secondary" onclick="Lumen.exportDoc()">Exportar Markdown/TXT</button>`:state.activeTool==='mapa'?`<h3>Mapa de conceitos</h3><div class="concept-map"><span class="node" style="left:38%;top:40%">Confiança</span><span class="node" style="left:5%;top:12%">Citações</span><span class="node" style="right:7%;top:18%">Ativação</span><span class="node" style="left:16%;bottom:10%">Notas</span><span class="node" style="right:12%;bottom:8%">Exportação</span></div><h3>Linha do tempo</h3><div class="timeline"><div><b>Semana 1</b><br>Importação e busca</div><div><b>Semana 2</b><br>Citações e evidências</div><div><b>Semana 3</b><br>Ferramentas de estudo</div></div>`:state.activeTool==='quiz'?`<h3>Quiz</h3><div class="source-card"><b>Qual evidência sustenta confiança?</b><p>Resposta: citações clicáveis com contexto das fontes.</p><button class="btn" onclick="Lumen.toast('Pontuação: 1/1')">Responder</button></div><h3>Cartões</h3><p class="source-card">Frente: O que é lacuna de informação?<br>Verso: ponto sem evidência suficiente nas fontes.</p>`:`<h3>Central de ferramentas</h3><div class="grid">${data.tools.map(t=>`<button class="tool-card" onclick="Lumen.toast('Resultado de “${t}” criado. Você pode editar, duplicar, exportar ou salvar.')">${t}</button>`).join('')}</div>`)}
+  function library(){return shell(`<h2>Biblioteca de fontes</h2><p class="lead">Organize fontes por coleção, etiqueta, tipo, data, status e inclusão na conversa.</p><div class="grid cols-2"><div class="card pad"><h3>Importação</h3><div class="dropzone" onclick="Lumen.addSource()">Adicionar PDF, DOC/TXT, Markdown, imagem com OCR, URL, vídeo, texto colado ou nota manual.</div><p class="small">Validação demo: tipos permitidos e limite de 25 MB via backend.</p></div><div class="card pad"><h3>Filtros</h3><input class="search" placeholder="Filtrar por etiqueta, status ou nome" oninput="Lumen.search(this.value)"><p>${['Todos','PDF','URL','Vídeo','Pronto','Erro','Selecionados'].map(f=>`<button class="citation" onclick="Lumen.toast('Filtro ${f} aplicado')">${f}</button>`).join('')}</p></div></div>${sourceList()}`)}
+  function onboarding(){return shell(`<div class="card pad"><span class="eyebrow">Onboarding</span><h1 class="h1">Seu primeiro workspace em três passos.</h1><div class="grid cols-3"><div class="source-card"><h3>1. Nomeie</h3><input class="search" value="Estratégia de Produto 2026"></div><div class="source-card"><h3>2. Importe</h3><textarea class="search" placeholder="Cole um texto, URL ou arraste um arquivo"></textarea></div><div class="source-card"><h3>3. Pergunte</h3><p class="small">A IA responde apenas com fontes quando o modo restrito estiver ativo.</p><button class="btn" onclick="Lumen.setRoute('workspace')">Criar e abrir</button></div></div></div>`)}
+  function searchPage(){let q=state.query.toLowerCase();let items=[...data.workspaces.map(x=>['Workspace',x.name,x.desc]),...data.sources.map(x=>['Fonte',x.name,x.excerpt]),...data.notes.map(x=>['Nota',x.title,x.body]),...data.messages.map(x=>['Conversa',x.role,x.text])].filter(x=>!q||x.join(' ').toLowerCase().includes(q));return shell(`<h2>Busca global</h2><input class="search" autofocus placeholder="Buscar workspaces, fontes, conversas, notas e conteúdo indexado" value="${state.query}" oninput="Lumen.search(this.value)"><div class="grid">${items.map(i=>`<article class="source-card" onclick="Lumen.setRoute('workspace')"><span class="badge">${i[0]}</span><h3>${i[1]}</h3><p>${i[2]}</p></article>`).join('')||'<div class="card pad"><h3>Nada encontrado</h3><p>Experimente buscar por “citações”, “ativação” ou “roadmap”.</p></div>'}</div>`)}
+  function history(){return shell(`<h2>Histórico de atividades</h2><div class="timeline">${data.activity.concat(['Convite enviado para revisão','Workspace marcado como favorito']).map((a,i)=>`<div><b>${i+1}. ${a}</b><br><span class="small">Estado de sucesso registrado e reversível.</span></div>`).join('')}</div>`)}
+  function settings(){return shell(`<h2>Configurações</h2><div class="grid cols-2"><section class="card pad"><h3>Perfil</h3><input class="search" value="${data.user.name}"><p class="small">Idioma: Português (Brasil)</p></section><section class="card pad"><h3>IA e privacidade</h3><label><input type="checkbox" checked> Somente minhas fontes por padrão</label><br><label><input type="checkbox" checked> Mostrar incertezas e lacunas</label><br><button class="btn secondary" onclick="Lumen.toast('Dados excluídos apenas no modo demo')">Excluir dados</button></section><section class="card pad"><h3>Workspace</h3><p>Link: privado, compartilhado ou acesso negado.</p><button class="btn" onclick="Lumen.share()">Copiar link</button></section></div>`)}
+  function evidenceDrawer(){let s=source(state.evidence);return `<div class="drawer-backdrop" onclick="Lumen.evidence(null)"></div><aside class="drawer card pad"><button class="icon-btn" onclick="Lumen.evidence(null)">Fechar</button><span class="badge">Evidência</span><h2>${s.name}</h2><p class="small">${s.page} · ${s.type}</p><blockquote class="source-card">“${s.excerpt}”</blockquote><p>Contexto ao redor: trecho simulado extraído da fonte demo. Em produção, esta área receberia offsets, páginas e embeddings do pipeline de ingestão.</p></aside>`}
+  function render(){const pages={dashboard,onboarding,workspace,library,search:searchPage,history,settings};document.getElementById('app').innerHTML=(pages[state.route]||dashboard)()}
+  document.addEventListener('keydown',e=>{if(e.key==='/'||((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k')){e.preventDefault();state.route='search';render()} if(e.key.toLowerCase()==='u'){state.route='library';render()} if(e.key.toLowerCase()==='n')toast('Nova nota criada.')});
+  return {setRoute,theme(){state.theme=state.theme==='dark'?'light':'dark';localStorage.theme=state.theme;render()},openSearch(){state.route='search';render()},search(q){state.query=q; if(state.route!=='search')toast(`Busca por “${q}” pronta.`); else render()},modalWorkspace(){toast('Modal demo: workspace criado com nome editável.')},share(){navigator.clipboard?.writeText(location.href);toast('Link compartilhável copiado. Permissão: visualização.')},addSource(){data.sources.unshift({id:uid(),name:'Fonte adicionada em modo demo.md',type:'Markdown',size:'12 KB',date:'Agora',status:'processing',selected:true,tags:['Novo'],page:'seção 1',excerpt:'Conteúdo em processamento assíncrono simulado.'});toast('Fonte adicionada. Processamento iniciado.');render()},toggleSource(id){source(id).selected=!source(id).selected;toast(source(id).selected?'Fonte incluída na conversa.':'Fonte excluída da conversa atual.')},evidence(id){state.evidence=id;render()},tab(t){state.activeTool=t;render()},ask(){let el=document.getElementById('composer');let q=el?.value.trim();if(!q)return toast('Digite uma pergunta antes de enviar.');data.messages.push({role:'user',text:q});state.generating=true;render();setTimeout(()=>{state.generating=false;data.messages.push({role:'ai',text:'Resposta demo fundamentada: encontrei evidências sobre confiança, velocidade e organização. Não encontrei suporte suficiente para números de receita. Use “mostre evidências” para abrir os trechos.',citations:['src-1','src-2']});render()},900)},stop(){state.generating=false;toast('Geração cancelada.');render()},saveNote(){data.notes.unshift({id:uid(),title:'Resposta salva da conversa',body:'Nota criada a partir da resposta com citações preservadas.',updated:'Agora'});toast('Resposta salva como nota.')},copy(){navigator.clipboard?.writeText('Resposta copiada do Lumen');toast('Resposta copiada.')},regen(){toast('Resposta regenerada em modo demo.')},exportDoc(){const blob=new Blob([data.notes[0].body],{type:'text/markdown'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='nota-lumen.md';a.click();toast('Exportação Markdown iniciada. PDF/DOCX ficam na abstração futura.')},toast};
+})();
+document.addEventListener('DOMContentLoaded', Lumen.setRoute.bind(null,'dashboard'));
